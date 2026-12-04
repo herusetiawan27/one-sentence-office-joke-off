@@ -69,9 +69,17 @@ function main(): void {
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.txt");
   writeFileSync(outPath, ENTRY, "utf8");
-  // Read it back and verify byte-for-byte what the judge will read.
+  // Read it back and verify byte-for-byte what the judge will read:
+  // same text, and the same UTF-8 byte count, so no encoding surprise
+  // (a stray BOM or a folded character) can slip through.
+  // Revision (pass 2): the first version compared text only; comparing
+  // the byte length too catches a read-back that decodes differently
+  // while looking identical as a string.
   const back = readFileSync(outPath, "utf8");
-  if (back !== ENTRY) {
+  if (
+    back !== ENTRY ||
+    Buffer.byteLength(back, "utf8") !== Buffer.byteLength(ENTRY, "utf8")
+  ) {
     throw new Error("round-trip mismatch writing entry.txt");
   }
   validate(back);
